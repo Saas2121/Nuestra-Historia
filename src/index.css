@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='editorial'] {
+  --bg: 250 248 245;
+  --fg: 28 27 26;
+  --accent: 139 38 53;
+}
+[data-theme='nocturno'] {
+  --bg: 20 20 19;
+  --fg: 244 241 234;
+  --accent: 212 163 89;
+}
+[data-theme='especial'] {
+  --bg: 245 241 230;
+  --fg: 200 29 37;
+  --accent: 200 29 37;
+}
+
+html {
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+  transition: background 0.4s, color 0.4s;
+}
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  margin: 0;
+}
+
+/* Textura sutil de papel */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.7;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme='nocturno'] body::before {
+  filter: invert(1);
+  opacity: 0.35;
+}
+
+::selection {
+  background: rgb(var(--accent));
+  color: rgb(var(--bg));
+}
+
+.font-title {
+  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+  letter-spacing: -0.01em;
+}
+.label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.field {
+  width: 100%;
+  background: transparent;
+  border: 1px solid rgb(var(--fg) / 0.35);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9rem;
+  outline: none;
+  border-radius: 0;
+  color: inherit;
+}
+.field:focus {
+  border-color: rgb(var(--accent));
+}
+.field option {
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@keyframes tabFade {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.tab-fade { animation: tabFade 0.25s ease-out both; }
+
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheetIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: none; }
+}
+.overlay-in { animation: overlayIn 0.2s ease-out both; }
+.sheet-in { animation: sheetIn 0.28s cubic-bezier(.2,.8,.2,1) both; }
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Safe area para la navegación inferior en móviles */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 0.25rem);
+}
