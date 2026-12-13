@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { Plus, Pencil, Trash2, RotateCcw, Check, X } from 'lucide-react'
 import { useTable } from '../lib/store'
 import { cx } from '../lib/utils'
-import { Modal, Btn, Field, Input, Select, SectionTitle, Empty } from './ui'
+import { Modal, Btn, Field, Input, Select, SectionTitle, Empty, Loading } from './ui'
 
 const OK = ['¡Exacto! Eso es memoria de pareja.', 'Cero dudas. Se nota que prestas atención.', 'Punto limpio. Alguien merece un abrazo.', '¡Sí! Ni lo pensaste.']
 const KO = ['Uy… esa no era. Toca repasar el archivo.', 'Casi. Pero casi no cuenta.', 'Anotado en tu expediente.', 'Tranquilo/a, nadie lo vio. (Todos lo vimos.)']
@@ -20,6 +20,7 @@ function verdict(score, total) {
 function QuestionForm({ open, onClose, initial, me, onSave }) {
   const blank = { question: '', options: ['', '', '', ''], answer: 0, hint: '' }
   const [f, setF] = useState(initial || blank)
+  const [busy, setBusy] = useState(false)
   const setOpt = (i, v) => setF({ ...f, options: f.options.map((o, k) => (k === i ? v : o)) })
   const filled = f.options.map((o, i) => ({ o: o.trim(), i })).filter((x) => x.o)
 
@@ -28,7 +29,9 @@ function QuestionForm({ open, onClose, initial, me, onSave }) {
     if (filled.length < 2) return alert('Escribe al menos 2 opciones.')
     const correct = filled.findIndex((x) => x.i === Number(f.answer))
     if (correct < 0) return alert('La opción correcta no puede estar vacía.')
+    setBusy(true)
     await onSave({ question: f.question.trim(), options: filled.map((x) => x.o), answer: correct, hint: f.hint.trim(), author: initial?.author || me })
+    setBusy(false)
     onClose()
   }
 
@@ -45,14 +48,14 @@ function QuestionForm({ open, onClose, initial, me, onSave }) {
           </Select>
         </Field>
         <Field label="Pista (opcional)"><Input value={f.hint} onChange={(e) => setF({ ...f, hint: e.target.value })} /></Field>
-        <Btn type="submit" variant="accent" className="w-full">Guardar</Btn>
+        <Btn type="submit" variant="accent" disabled={busy} className="w-full">{busy ? 'Guardando…' : 'Guardar'}</Btn>
       </form>
     </Modal>
   )
 }
 
 export default function Trivia({ me }) {
-  const { rows, add, update, remove } = useTable('trivia')
+  const { rows, loading, add, update, remove } = useTable('trivia')
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(null)
   const [showBank, setShowBank] = useState(false)
@@ -98,7 +101,9 @@ export default function Trivia({ me }) {
       </SectionTitle>
 
       <div className="max-w-xl mx-auto">
-        {deck.length === 0 ? (
+        {loading ? (
+          <Loading label="Cargando trivia…" />
+        ) : deck.length === 0 ? (
           <Empty>No hay preguntas para ti todavía · pídele al otro que cree algunas</Empty>
         ) : finished ? (
           <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="border border-fg p-8 text-center">

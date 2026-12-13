@@ -62,28 +62,35 @@ export default function App() {
   const Current = NAV.find((n) => n.id === tab).C
 
   return (
-    <div className="min-h-screen pb-24 md:pb-10">
+    <div className="min-h-dvh pb-10">
       <header className="sticky top-0 z-40 bg-bg/95 backdrop-blur border-b border-fg">
-        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          <p className="font-title text-xl sm:text-2xl font-semibold leading-none whitespace-nowrap">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-12 sm:h-14 flex items-center justify-between gap-2 sm:gap-3">
+          <p className="font-title text-lg sm:text-2xl font-semibold leading-none truncate min-w-0">
             NUESTRA HISTORIA <span className="text-accent">· 20∞</span>
           </p>
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <ThemeDots theme={theme} setTheme={setTheme} />
             <span className="label hidden sm:inline opacity-60" title={hasSupabase ? 'Sincronizado en la nube' : 'Modo local'}>
               {hasSupabase ? <Cloud size={14} /> : <HardDrive size={14} />}
             </span>
             <span className="label border border-fg px-2 py-1 hidden sm:inline">{me}</span>
-            <button onClick={() => setSettings(true)} aria-label="Configuración"><Settings size={17} /></button>
-            <button onClick={() => { clearSession(); setMe(null) }} aria-label="Salir" title={`Salir (${me})`}><LogOut size={17} /></button>
+            <button onClick={() => setSettings(true)} aria-label="Configuración" className="p-1"><Settings size={17} /></button>
+            <button onClick={() => { clearSession(); setMe(null) }} aria-label="Salir" title={`Salir (${me})`} className="p-1"><LogOut size={17} /></button>
           </div>
         </div>
 
-        {/* Navegación superior (desktop) */}
-        <nav className="hidden md:block border-t border-fg/30">
-          <div className="max-w-6xl mx-auto px-4 flex">
+        {/* Navegación superior unificada (móvil deslizable / desktop) */}
+        <nav className="border-t border-fg/30">
+          <div className="max-w-6xl mx-auto px-2 sm:px-4 flex overflow-x-auto no-scrollbar">
             {NAV.map((n) => (
-              <button key={n.id} onClick={() => setTab(n.id)} className={cx('label flex items-center gap-2 px-4 py-3 border-b-2 -mb-px transition', tab === n.id ? 'border-accent text-accent' : 'border-transparent opacity-60 hover:opacity-100')}>
+              <button
+                key={n.id}
+                onClick={() => { setTab(n.id); window.scrollTo({ top: 0 }) }}
+                className={cx(
+                  'label shrink-0 whitespace-nowrap flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b-2 -mb-px transition',
+                  tab === n.id ? 'border-accent text-accent' : 'border-transparent opacity-60 hover:opacity-100'
+                )}
+              >
                 <n.icon size={14} /> {n.label}
               </button>
             ))}
@@ -91,23 +98,11 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-8">
+      <main className="max-w-6xl mx-auto px-3 sm:px-4 py-5 sm:py-8">
         <div key={tab} className="tab-fade">
           <Current me={me} />
         </div>
       </main>
-
-      {/* Navegación inferior (móvil) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-bg border-t border-fg pb-safe">
-        <div className="grid grid-cols-6">
-          {NAV.map((n) => (
-            <button key={n.id} onClick={() => { setTab(n.id); window.scrollTo({ top: 0 }) }} className={cx('flex flex-col items-center gap-1 py-2.5 transition', tab === n.id ? 'text-accent' : 'opacity-60')}>
-              <n.icon size={19} strokeWidth={tab === n.id ? 2 : 1.5} />
-              <span className="label !text-[0.55rem] !tracking-wider">{n.label}</span>
-            </button>
-          ))}
-        </div>
-      </nav>
 
       <SettingsModal open={settings} onClose={() => setSettings(false)} />
     </div>
@@ -125,7 +120,7 @@ function ThemeDots({ theme, setTheme, floating }) {
           aria-label={t.label}
           title={t.label}
           onClick={() => setTheme(t.id)}
-          className={cx('w-5 h-5 rounded-full border transition relative overflow-hidden', theme === t.id ? 'ring-2 ring-offset-2 ring-accent ring-offset-bg border-fg' : 'border-fg/40 hover:scale-110')}
+          className={cx('w-4 h-4 sm:w-5 sm:h-5 rounded-full border transition relative overflow-hidden', theme === t.id ? 'ring-2 ring-offset-2 ring-accent ring-offset-bg border-fg' : 'border-fg/40 hover:scale-110')}
           style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.swatch} 50%)` }}
         />
       ))}

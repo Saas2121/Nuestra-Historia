@@ -16,7 +16,7 @@ export default function Login({ onEnter }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12 text-center">
+    <div className="min-h-dvh flex flex-col items-center justify-center px-4 sm:px-6 py-10 sm:py-12 text-center">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="w-full max-w-sm">
         <p className="label opacity-60 mb-6">Archivo privado · Sergio & Laura</p>
         <h1 className="font-title text-5xl sm:text-6xl font-medium leading-[0.95] mb-5">

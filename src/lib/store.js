@@ -3,6 +3,31 @@ import { supabase, hasSupabase, BUCKET } from './supabase'
 import { INITIAL_DATA } from '../data/initial'
 
 const LS = (t) => `nh20inf:${t}`
+const CACHE = (t) => `nh20inf:cache:${t}`
+const memCache = new Map()
+
+function readCache(table) {
+  if (memCache.has(table)) return memCache.get(table)
+  try {
+    const raw = localStorage.getItem(CACHE(table))
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        memCache.set(table, parsed)
+        return parsed
+      }
+    }
+  } catch {}
+  return null
+}
+
+function writeCache(table, rows) {
+  memCache.set(table, rows)
+  try {
+    localStorage.setItem(CACHE(table), JSON.stringify(rows))
+  } catch {}
+}
+
 export const uid = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
@@ -33,8 +58,9 @@ function writeLocal(table, rows) {
  * Sin Supabase: usa localStorage sembrado con INITIAL_DATA.
  */
 export function useTable(table) {
-  const [rows, setRows] = useState(() => (hasSupabase ? [] : readLocal(table)))
-  const [loading, setLoading] = useState(hasSupabase)
+  const cached = hasSupabase ? readCache(table) : null
+  const [rows, setRows] = useState(() => (hasSupabase ? (cached || []) : readLocal(table)))
+  const [loading, setLoading] = useState(() => (hasSupabase ? cached === null : false))
 
   useEffect(() => {
     if (!hasSupabase) return
@@ -46,7 +72,10 @@ export function useTable(table) {
         .order('created_at', { ascending: false })
       if (!active) return
       if (error) console.error(`[${table}]`, error.message)
-      else setRows(data)
+      else {
+        writeCache(table, data)
+        setRows(data)
+      }
       setLoading(false)
     }
     load()
@@ -68,7 +97,11 @@ export function useTable(table) {
         alert(`No se pudo guardar: ${error.message}`)
         return null
       }
-      setRows((r) => [row, ...r])
+      setRows((r) => {
+        const next = [row, ...r]
+        writeCache(table, next)
+        return next
+      })
     } else {
       setRows((r) => {
         const next = [row, ...r]
@@ -83,7 +116,11 @@ export function useTable(table) {
     if (hasSupabase) {
       const { error } = await supabase.from(table).update(patch).eq('id', id)
       if (error) return alert(`No se pudo actualizar: ${error.message}`)
-      setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)))
+      setRows((r) => {
+        const next = r.map((x) => (x.id === id ? { ...x, ...patch } : x))
+        writeCache(table, next)
+        return next
+      })
     } else {
       setRows((r) => {
         const next = r.map((x) => (x.id === id ? { ...x, ...patch } : x))
@@ -97,7 +134,11 @@ export function useTable(table) {
     if (hasSupabase) {
       const { error } = await supabase.from(table).delete().eq('id', id)
       if (error) return alert(`No se pudo borrar: ${error.message}`)
-      setRows((r) => r.filter((x) => x.id !== id))
+      setRows((r) => {
+        const next = r.filter((x) => x.id !== id)
+        writeCache(table, next)
+        return next
+      })
     } else {
       setRows((r) => {
         const next = r.filter((x) => x.id !== id)

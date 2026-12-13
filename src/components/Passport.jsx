@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { Plus, Check, Stamp, Sparkles, Send, Trash2 } from 'lucide-react'
 import { useTable, uploadImage } from '../lib/store'
 import { fmtDate, cx } from '../lib/utils'
-import { Modal, Btn, Field, Input, Textarea, Tabs, Chip, SectionTitle, Empty, ImagePicker } from './ui'
+import { Modal, Btn, Field, Input, Textarea, Tabs, Chip, SectionTitle, Empty, Loading, ImagePicker } from './ui'
 
 const TABS = [
   { id: 'passport', label: 'A · Pasaporte & bucket list' },
@@ -17,7 +17,7 @@ const STATUS = [
 const today = () => new Date().toISOString().slice(0, 10)
 
 /* ---------- A · Pasaporte ---------- */
-function Passport({ me, rows, add, update, remove }) {
+function Passport({ me, rows, loading, add, update, remove }) {
   const trips = rows.filter((w) => w.kind === 'trip')
   const lived = trips.filter((t) => t.status === 'done').sort((a, b) => (b.done_date || '').localeCompare(a.done_date || ''))
   const todo = trips.filter((t) => t.status !== 'done')
@@ -55,19 +55,19 @@ function Passport({ me, rows, add, update, remove }) {
       </div>
 
       <h3 className="label border-b border-fg pb-2 mb-4">Por vivir · {todo.length}</h3>
-      {todo.length === 0 ? <Empty>No hay planes pendientes</Empty> : (
+      {loading ? <div className="mb-10"><Loading label="Cargando planes…" /></div> : todo.length === 0 ? <Empty>No hay planes pendientes</Empty> : (
         <div className="grid sm:grid-cols-2 gap-3 mb-10">
           <>
             {todo.map((t) => (
-              <motion.div key={t.id} layout className="border border-dashed border-fg p-4 flex justify-between gap-3">
+              <motion.div key={t.id} layout className="border border-dashed border-fg p-4 flex flex-col sm:flex-row justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-title text-2xl leading-tight">{t.title}</p>
                   {t.note && <p className="text-sm opacity-70 mt-1">{t.note}</p>}
                   <p className="label opacity-40 mt-2">{t.author}</p>
                 </div>
-                <div className="flex flex-col gap-2 shrink-0">
+                <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                   <Btn variant="ghost" onClick={() => { setFile(null); setCf({ date: today() }); setCompleting(t) }}><Check size={13} /> Cumplido</Btn>
-                  <button onClick={() => confirm('¿Quitar este plan?') && remove(t.id)} className="label opacity-40 hover:opacity-100 hover:text-accent self-end"><Trash2 size={12} /></button>
+                  <button onClick={() => confirm('¿Quitar este plan?') && remove(t.id)} className="label opacity-40 hover:opacity-100 hover:text-accent p-1"><Trash2 size={12} /></button>
                 </div>
               </motion.div>
             ))}
@@ -76,8 +76,8 @@ function Passport({ me, rows, add, update, remove }) {
       )}
 
       <h3 className="label border-b border-fg pb-2 mb-4">Vividos · {lived.length}</h3>
-      {lived.length === 0 ? <Empty>Aún no hay sellos en el pasaporte</Empty> : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+      {loading ? <Loading label="Cargando sellos…" /> : lived.length === 0 ? <Empty>Aún no hay sellos en el pasaporte</Empty> : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {lived.map((t) => (
             <motion.div key={t.id} layout className="relative border border-fg p-3 bg-bg">
               {t.image_url && <img src={t.image_url} alt={t.title} loading="lazy" className="w-full aspect-[4/3] object-cover mb-2 grayscale-[30%]" />}
@@ -124,7 +124,7 @@ function Passport({ me, rows, add, update, remove }) {
 }
 
 /* ---------- B · Muro de deseos ---------- */
-const TILTS = ['-rotate-[0.8deg]', 'rotate-[0.6deg]', '-rotate-[0.3deg]', 'rotate-[1deg]']
+const TILTS = ['sm:-rotate-[0.8deg]', 'sm:rotate-[0.6deg]', 'sm:-rotate-[0.3deg]', 'sm:rotate-[1deg]']
 
 function WishCard({ w, me, update, remove, i }) {
   const [reply, setReply] = useState('')
@@ -178,30 +178,33 @@ function WishCard({ w, me, update, remove, i }) {
   )
 }
 
-function Wall({ me, rows, add, update, remove }) {
+function Wall({ me, rows, loading, add, update, remove }) {
   const wishes = rows.filter((w) => w.kind === 'wish')
   const [filter, setFilter] = useState('all')
   const [form, setForm] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [f, setF] = useState({ title: '', note: '' })
   const list = wishes.filter((w) => filter === 'all' || w.status === filter)
 
   const save = async (e) => {
     e.preventDefault()
+    setBusy(true)
     await add({ kind: 'wish', title: f.title.trim(), note: f.note.trim(), status: 'pending', reactions: [], replies: [], author: me })
+    setBusy(false)
     setF({ title: '', note: '' }); setForm(false)
   }
 
   return (
     <div>
       <div className="flex flex-wrap justify-between gap-3 mb-6">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar max-w-full">
           <Chip active={filter === 'all'} onClick={() => setFilter('all')}>Todos</Chip>
           {STATUS.map((s) => <Chip key={s.id} active={filter === s.id} onClick={() => setFilter(s.id)}>{s.label}</Chip>)}
         </div>
         <Btn variant="accent" onClick={() => setForm(true)}><Plus size={14} /> Nuevo deseo</Btn>
       </div>
-      {list.length === 0 ? <Empty>Nada por aquí todavía</Empty> : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+      {loading ? <Loading label="Cargando deseos…" /> : list.length === 0 ? <Empty>Nada por aquí todavía</Empty> : (
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
           {list.map((w, i) => <WishCard key={w.id} w={w} i={i} me={me} update={update} remove={remove} />)}
         </div>
       )}
@@ -209,7 +212,7 @@ function Wall({ me, rows, add, update, remove }) {
         <form onSubmit={save}>
           <Field label="Quiero que…"><Textarea required rows={3} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Quiero que veamos esta película este domingo" /></Field>
           <Field label="Detalle (opcional)"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-          <Btn type="submit" variant="accent" className="w-full">Dejar en el muro</Btn>
+          <Btn type="submit" variant="accent" disabled={busy} className="w-full">{busy ? 'Guardando…' : 'Dejar en el muro'}</Btn>
         </form>
       </Modal>
     </div>

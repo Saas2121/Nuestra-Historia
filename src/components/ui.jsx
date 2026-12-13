@@ -1,28 +1,40 @@
-import { useState } from 'react'
-import { X, ImagePlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { X, ImagePlus, Loader2 } from 'lucide-react'
 import { cx } from '../lib/utils'
 
 export function Modal({ open, onClose, title, children, wide }) {
+  useEffect(() => {
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open, onClose])
+
   if (!open) return null
   return (
     <div
-      className="overlay-in fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-fg/40 backdrop-blur-sm"
+      className="overlay-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-fg/45 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={cx(
-          'sheet-in bg-bg border border-fg w-full max-h-[92vh] overflow-y-auto',
+          'sheet-in bg-bg border border-fg w-full max-w-full flex flex-col max-h-[86dvh] sm:max-h-[90dvh]',
           wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'
         )}
       >
-        <div className="flex items-center justify-between border-b border-fg px-5 py-3 sticky top-0 bg-bg z-10">
-          <h3 className="label">{title}</h3>
-          <button onClick={onClose} aria-label="Cerrar">
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-fg px-4 py-3 sm:px-5 bg-bg">
+          <h3 className="label truncate">{title}</h3>
+          <button onClick={onClose} aria-label="Cerrar" className="p-1 -mr-1 shrink-0">
             <X size={18} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">{children}</div>
       </div>
     </div>
   )
@@ -50,7 +62,7 @@ export function Btn({ children, variant = 'solid', className, ...p }) {
 
 export function Field({ label, children }) {
   return (
-    <label className="block mb-4">
+    <label className="block mb-3 sm:mb-4">
       <span className="label block mb-1.5 opacity-70">{label}</span>
       {children}
     </label>
@@ -100,10 +112,10 @@ export function Tabs({ tabs, value, onChange }) {
 
 export function SectionTitle({ kicker, title, children }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-6 border-b border-fg pb-4">
-      <div>
+    <div className="flex flex-wrap items-end justify-between gap-3 mb-5 sm:mb-6 border-b border-fg pb-3 sm:pb-4">
+      <div className="min-w-0">
         <p className="label text-accent mb-1">{kicker}</p>
-        <h2 className="font-title text-4xl sm:text-5xl font-medium leading-none">{title}</h2>
+        <h2 className="font-title text-3xl sm:text-5xl font-medium leading-none">{title}</h2>
       </div>
       {children}
     </div>
@@ -111,7 +123,14 @@ export function SectionTitle({ kicker, title, children }) {
 }
 
 export const Empty = ({ children }) => (
-  <p className="label opacity-50 text-center py-14 border border-dashed border-fg/30">{children}</p>
+  <p className="label opacity-50 text-center py-12 sm:py-14 px-4 border border-dashed border-fg/30">{children}</p>
+)
+
+export const Loading = ({ label = 'Cargando…' }) => (
+  <div className="label opacity-60 flex items-center justify-center gap-2 py-12 sm:py-14 px-4 border border-dashed border-fg/20">
+    <Loader2 size={15} className="animate-spin" />
+    <span>{label}</span>
+  </div>
 )
 
 export function Sign({ author, date }) {
@@ -126,11 +145,22 @@ export function Sign({ author, date }) {
 /** Selector de imagen con vista previa. onFile recibe el File. */
 export function ImagePicker({ file, onFile, label = 'Elegir foto' }) {
   const [preview, setPreview] = useState(null)
+
+  useEffect(() => {
+    if (!file) {
+      setPreview(null)
+      return
+    }
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
   return (
-    <div className="mb-4">
-      <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-fg/50 hover:border-accent cursor-pointer py-6 text-center overflow-hidden">
+    <div className="mb-3 sm:mb-4">
+      <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-fg/50 hover:border-accent cursor-pointer py-4 sm:py-6 px-3 text-center overflow-hidden">
         {preview ? (
-          <img src={preview} alt="" className="max-h-48 object-contain" />
+          <img src={preview} alt="" className="max-h-36 sm:max-h-48 max-w-full object-contain" />
         ) : (
           <>
             <ImagePlus size={22} />
@@ -145,7 +175,6 @@ export function ImagePicker({ file, onFile, label = 'Elegir foto' }) {
             const f = e.target.files?.[0]
             if (!f) return
             onFile(f)
-            setPreview(URL.createObjectURL(f))
           }}
         />
       </label>

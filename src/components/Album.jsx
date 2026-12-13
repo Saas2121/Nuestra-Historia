@@ -1,15 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Plus, RotateCw, ArrowLeft, Trash2 } from 'lucide-react'
 import { useTable, uploadImage } from '../lib/store'
 import { CATEGORIES, YEARS, yearLabel, yearGroup, fmtDate, cx } from '../lib/utils'
-import { Modal, Btn, Field, Input, Textarea, Select, Chip, SectionTitle, Empty, ImagePicker, Placeholder } from './ui'
+import { Modal, Btn, Field, Input, Textarea, Select, Chip, SectionTitle, Empty, Loading, ImagePicker, Placeholder } from './ui'
 
 function FlipPhoto({ m, canDelete, onDelete }) {
   const [flipped, setFlipped] = useState(false)
   return (
     <div>
-      <div className="relative mx-auto w-full max-w-sm cursor-pointer" style={{ perspective: 1200 }} onClick={() => setFlipped((f) => !f)}>
+      <div className="relative mx-auto w-full max-w-[270px] sm:max-w-sm cursor-pointer" style={{ perspective: 1200 }} onClick={() => setFlipped((f) => !f)}>
         <motion.div
           animate={{ rotateY: flipped ? 180 : 0 }}
           transition={{ duration: 0.7, type: 'spring', damping: 18 }}
@@ -86,7 +86,7 @@ function VinylCover({ year, count, sample, onClick, index }) {
 }
 
 export default function Album({ me }) {
-  const { rows, add, remove } = useTable('memories')
+  const { rows, loading, add, remove } = useTable('memories')
   const [mode, setMode] = useState('years')
   const [year, setYear] = useState(null)
   const [cat, setCat] = useState('Todos')
@@ -116,7 +116,7 @@ export default function Album({ me }) {
       </div>
 
       {mode === 'cats' && (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 -mx-4 px-4">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-4">
           {['Todos', ...CATEGORIES].map((c) => (
             <Chip key={c} active={cat === c} onClick={() => setCat(c)}>{c}</Chip>
           ))}
@@ -129,7 +129,9 @@ export default function Album({ me }) {
         </button>
       )}
 
-      {showCovers ? (
+      {loading ? (
+        <Loading label="Cargando recuerdos…" />
+      ) : showCovers ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {YEARS.map((y, i) => {
             const ms = rows.filter((m) => yearGroup(m.year) === y)
@@ -148,13 +150,13 @@ export default function Album({ me }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min(i, 8) * 0.04 }}
               onClick={() => setOpen(m)}
-              className={cx('bg-[#fbfaf6] text-[#1c1b1a] p-2 pb-8 border border-black/10 shadow-md text-left relative hover:-translate-y-1 transition', i % 2 ? 'rotate-[0.6deg]' : '-rotate-[0.6deg]')}
+              className={cx('bg-[#fbfaf6] text-[#1c1b1a] p-2 pb-8 border border-black/10 shadow-md text-left relative hover:-translate-y-1 transition min-w-0', i % 2 ? 'sm:rotate-[0.6deg]' : 'sm:-rotate-[0.6deg]')}
             >
               <div className="aspect-square overflow-hidden">
                 {m.image_url ? <img src={m.image_url} alt={m.title} loading="lazy" className="w-full h-full object-cover" /> : <Placeholder className="w-full h-full !text-[#1c1b1a]" />}
               </div>
               <p className="font-title italic text-base leading-tight mt-2 truncate">{m.title}</p>
-              <p className="label opacity-50 absolute bottom-2 left-2">{m.category} · {m.year}</p>
+              <p className="label opacity-50 absolute bottom-2 left-2 right-2 truncate">{m.category} · {m.year}</p>
             </motion.button>
           ))}
         </div>
@@ -184,12 +186,21 @@ function UploadMemory({ open, onClose, me, onSave, defaultYear }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const years = Array.from({ length: 16 }, (_, i) => 2020 + i)
 
+  useEffect(() => {
+    if (open) setF((prev) => ({ ...prev, year: defaultYear }))
+  }, [open, defaultYear])
+
   const submit = async (e) => {
     e.preventDefault()
     setBusy(true)
     const image_url = file ? await uploadImage(file) : null
-    await onSave({ year: Number(f.year), category: f.category, title: f.title.trim(), note: f.note.trim(), image_url, author: me })
+    if (file && !image_url) {
+      setBusy(false)
+      return
+    }
+    const saved = await onSave({ year: Number(f.year), category: f.category, title: f.title.trim(), note: f.note.trim(), image_url, author: me })
     setBusy(false)
+    if (!saved) return
     setFile(null)
     setF({ year: f.year, category: CATEGORIES[0], title: '', note: '' })
     onClose()
@@ -199,7 +210,7 @@ function UploadMemory({ open, onClose, me, onSave, defaultYear }) {
     <Modal open={open} onClose={onClose} title="Subir recuerdo">
       <form onSubmit={submit}>
         <ImagePicker file={file} onFile={setFile} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[5.75rem_1fr] gap-2.5 sm:gap-3">
           <Field label="Año">
             <Select value={f.year} onChange={set('year')}>{years.map((y) => <option key={y}>{y}</option>)}</Select>
           </Field>
@@ -208,8 +219,8 @@ function UploadMemory({ open, onClose, me, onSave, defaultYear }) {
           </Field>
         </div>
         <Field label="Título"><Input required value={f.title} onChange={set('title')} placeholder="Ej. Atardecer en…" /></Field>
-        <Field label="Nota al respaldo"><Textarea value={f.note} onChange={set('note')} placeholder="La historia detrás de esta foto…" /></Field>
-        <Btn type="submit" variant="accent" disabled={busy} className="w-full">{busy ? 'Guardando…' : `Guardar como ${me}`}</Btn>
+        <Field label="Nota al respaldo"><Textarea rows={3} value={f.note} onChange={set('note')} placeholder="La historia detrás de esta foto…" /></Field>
+        <Btn type="submit" variant="accent" disabled={busy} className="w-full">{busy ? 'Subiendo y guardando…' : `Guardar como ${me}`}</Btn>
       </form>
     </Modal>
   )

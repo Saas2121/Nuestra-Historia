@@ -23,12 +23,15 @@ html {
   background: rgb(var(--bg));
   color: rgb(var(--fg));
   transition: background 0.4s, color 0.4s;
+  overflow-x: clip;
 }
 body {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
+  overflow-x: clip;
 }
 
 /* Textura sutil de papel */
@@ -67,10 +70,15 @@ body::before {
   background: transparent;
   border: 1px solid rgb(var(--fg) / 0.35);
   padding: 0.6rem 0.75rem;
-  font-size: 0.9rem;
+  font-size: 1rem;
   outline: none;
   border-radius: 0;
   color: inherit;
+}
+@media (min-width: 640px) {
+  .field {
+    font-size: 0.9rem;
+  }
 }
 .field:focus {
   border-color: rgb(var(--accent));
